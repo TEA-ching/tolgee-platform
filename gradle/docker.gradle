@@ -74,6 +74,49 @@ tasks.register('dockerPublish', Exec) {
     commandLine commandParams
 }
 
+// Builds and pushes the multi-platform "security" image (Dockerfile.security).
+// Same environment variables as dockerPublish (VERSION, DOCKER_IMAGE, DOCKER_CACHE_FROM,
+// DOCKER_CACHE_TO), plus these optional ones, forwarded as --build-arg so they become the
+// image's baked-in defaults (they stay overridable at runtime):
+//   - TOLGEE_TELEMETRY_ENABLED, TOLGEE_TELEMETRY_SERVER, TOLGEE_EE_LICENSE_SERVER
+// Why explicit forwarding: docker never passes the caller's shell environment to the build,
+// so exporting these variables alone has no effect on the image.
+// When a variable is unset, the default declared in Dockerfile.security applies.
+tasks.register('dockerPublishSecurity', Exec) {
+    dependsOn("dockerPrepare")
+    workingDir dockerPath
+
+    def version = System.getenv('VERSION') ?: 'latest'
+    def imageName = System.getenv('DOCKER_IMAGE') ?: 'tolgee/tolgee'
+    def tag = "${imageName}:${version}"
+    def cacheFrom = System.getenv('DOCKER_CACHE_FROM')
+    def cacheTo = System.getenv('DOCKER_CACHE_TO')
+
+    def commandParams = ["docker", "buildx", "build", ".",
+        "-f", "Dockerfile.security",
+        "-t", tag,
+        "--build-arg", "OTEL_AGENT_VERSION=${opentelemetryJavaagentVersion}",
+        "--platform", "linux/arm64,linux/amd64",
+        "--push"]
+
+    ['TOLGEE_TELEMETRY_ENABLED', 'TOLGEE_TELEMETRY_SERVER', 'TOLGEE_EE_LICENSE_SERVER'].each { name ->
+        def value = System.getenv(name)
+        // Skip unset or blank values so the Dockerfile default is kept instead of an empty string.
+        if (value) {
+            commandParams += ["--build-arg", "${name}=${value}"]
+        }
+    }
+
+    if (cacheFrom) {
+        commandParams += ["--cache-from", cacheFrom]
+    }
+    if (cacheTo) {
+        commandParams += ["--cache-to", cacheTo]
+    }
+
+    commandLine commandParams
+}
+
 tasks.register('cleanDocker') {
     doLast {
         delete(dockerPath)

@@ -1,0 +1,80 @@
+# Security-hardened variant of the Tolgee image.
+#
+# Differences from the standard Dockerfile:
+#   * Outbound-communication settings (telemetry, license server) are baked in as
+#     SAFE DEFAULTS through build args, so the image is quiet even if the operator
+#     forgets to pass any environment at runtime.
+#   * Every value can still be overridden at runtime (docker run -e, compose, k8s).
+#   * Blank optional variables (Sentry, PostHog, Plausible, Chatwoot) are unset at
+#     startup, see cmd.security.sh for why.
+#
+# IMPORTANT: shell variables exported before `docker build` are NOT visible to the
+# build. Pass them explicitly with --build-arg, e.g.:
+#
+#   docker build . -f Dockerfile.security \
+#     --build-arg OTEL_AGENT_VERSION=<version> \
+#     --build-arg TOLGEE_TELEMETRY_ENABLED=false \
+#     --build-arg TOLGEE_TELEMETRY_SERVER=http://localhost \
+#     --build-arg TOLGEE_EE_LICENSE_SERVER=http://localhost
+#
+# Limits: the frontend bundle (webapp) is built earlier and is NOT affected by these
+# arguments; its VITE_APP_* values are fixed at webapp build time.
+
+FROM eclipse-temurin:25-jre-alpine AS jre
+
+# See the standard Dockerfile for the rationale behind the pinned postgres base image.
+FROM postgres:13.23-alpine3.22
+
+ENTRYPOINT []
+
+RUN apk --no-cache upgrade
+
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH="/opt/java/openjdk/bin:${PATH}"
+
+RUN apk --no-cache add libxml2 bash
+
+#############
+### Tolgee  #
+#############
+
+EXPOSE 8080
+VOLUME /data
+
+# Safe defaults for outbound communications. Maps to Spring properties through
+# relaxed binding (TOLGEE_EE_LICENSE_SERVER -> tolgee.ee.license-server).
+# Only variables with a meaningful non-empty default are baked in: Sentry, PostHog,
+# Plausible and Chatwoot are disabled by being absent, so we deliberately do NOT
+# declare them (an ENV with an empty value would be a blank string, not "unset").
+ARG TOLGEE_TELEMETRY_ENABLED=false
+ARG TOLGEE_TELEMETRY_SERVER=http://localhost
+ARG TOLGEE_EE_LICENSE_SERVER=http://localhost
+
+ENV HEALTHCHECK_PORT=8080 \
+    spring_profiles_active=docker \
+    TOLGEE_TELEMETRY_ENABLED=${TOLGEE_TELEMETRY_ENABLED} \
+    TOLGEE_TELEMETRY_SERVER=${TOLGEE_TELEMETRY_SERVER} \
+    TOLGEE_EE_LICENSE_SERVER=${TOLGEE_EE_LICENSE_SERVER}
+
+COPY BOOT-INF/lib /app/lib
+COPY META-INF /app/META-INF
+COPY BOOT-INF/classes /app
+COPY cmd.sh /app
+COPY cmd.security.sh /app
+RUN chmod 755 /app/cmd.sh /app/cmd.security.sh
+
+# OpenTelemetry agent: downloaded at build time only, active only with OTEL_JAVAAGENT_ENABLED=true.
+ARG OTEL_AGENT_VERSION
+RUN test -n "$OTEL_AGENT_VERSION" || (echo "OTEL_AGENT_VERSION build arg is required" && exit 1)
+RUN wget -O /app/opentelemetry-javaagent.jar \
+    "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v${OTEL_AGENT_VERSION}/opentelemetry-javaagent.jar"
+
+#################
+### Let's go   ##
+#################
+
+ENTRYPOINT ["/app/cmd.security.sh"]
+
+HEALTHCHECK --interval=10s --timeout=3s --retries=20 \
+    CMD wget --spider -q "http://127.0.0.1:$HEALTHCHECK_PORT/actuator/health" || exit 1

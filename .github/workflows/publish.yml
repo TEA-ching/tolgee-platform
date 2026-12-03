@@ -34,6 +34,6 @@ jobs:
           ./gradlew decryptEnv -Psecret=${{ secrets.CRYPTOKEN }} && \
           source .env && \
           rm -f .env && \
-          ./gradlew dockerPublish && \
-          VERSION=latest ./gradlew dockerPublish
+          ./gradlew dockerPublishSecurity && \
+          VERSION=latest ./gradlew dockerPublishSecurity
           
