@@ -1,4 +1,4 @@
-name: Publish Blub Blub image
+name: Publish security evaluation docker image
 
 on:
   workflow_dispatch:
@@ -17,6 +17,16 @@ env:
   DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
   VERSION: ${{ github.event.inputs.version }}
 
+# | Objectif | Variable | Valeur |
+# |---|---|---|
+# | Désactiver la télémétrie | `TOLGEE_TELEMETRY_ENABLED` | `false` |
+# | Ne pas activer Sentry | `TOLGEE_SENTRY_SERVER_DSN`, `TOLGEE_SENTRY_CLIENT_DSN` | *non définies* |
+# | Ne pas activer PostHog | `TOLGEE_POST_HOG_API_KEY`, `TOLGEE_POST_HOG_HOST` | *non définies* |
+# | Ne pas activer Plausible | `TOLGEE_PLAUSIBLE_DOMAIN` | *non définie* |
+# | Ne pas activer Chatwoot | `TOLGEE_CHATWOOT_TOKEN` | *non définie* |
+# | Rediriger le serveur de licence | `TOLGEE_EE_LICENSE_SERVER` | URL interne (cachée dans la doc) |
+# | Rediriger la télémétrie | `TOLGEE_TELEMETRY_SERVER` | URL interne (cachée dans la doc) |
+
 jobs:
   publish:
     runs-on: ubuntu-24.04
@@ -29,5 +39,14 @@ jobs:
           docker-ghcr: "false"
 
       - run: echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-      - run: ./gradlew dockerPublish
-      - run: VERSION=latest ./gradlew dockerPublish
+      - run: |
+          export TOLGEE_SENTRY_SERVER_DSN=""
+          export TOLGEE_SENTRY_CLIENT_DSN=""
+          export TOLGEE_POST_HOG_API_KEY=""
+          export TOLGEE_POST_HOG_HOST=""
+          export TOLGEE_PLAUSIBLE_DOMAIN=""
+          export TOLGEE_CHATWOOT_TOKEN=""
+          export TOLGEE_EE_LICENSE_SERVER="http://localhost"
+          export TOLGEE_TELEMETRY_SERVER="http://localhost"
+          ./gradlew dockerPublish && \
+          VERSION=latest ./gradlew dockerPublish
