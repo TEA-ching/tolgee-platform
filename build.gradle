@@ -96,6 +96,18 @@ project(':server-app').afterEvaluate {
         dependsOn ':server-app:bootJar'
     }
 
+    tasks.register('encryptEnv', Exec) {
+        commandLine 'sh', '-c', 'CRYPTOKEN=$(grep CRYPTOKEN .env | cut -d= -f2) && openssl enc -aes-256-cbc -a -salt -pbkdf2 -iter 100000 -pass pass:$CRYPTOKEN -in .env -out .env.enc'
+    }
+
+    tasks.register('decryptEnv', Exec) {
+        def secret = project.findProperty('secret')
+        if (!secret) {
+            throw new GradleException('Le paramètre -Psecret est obligatoire pour décrypter')
+        }
+        commandLine 'sh', '-c', "openssl enc -aes-256-cbc -a -d -pbkdf2 -iter 100000 -pass pass:$secret -in .env.enc -out .env"
+    }
+
     tasks.register('removeDbChangelogContainer', Exec) {
         ignoreExitValue = true
         commandLine "docker", "rm", "--force", "--volumes", dbSchemaContainerName
