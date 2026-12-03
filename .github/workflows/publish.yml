@@ -13,6 +13,8 @@ permissions:
 
 env:
   DOCKER_IMAGE: ${{ secrets.DOCKER_IMAGE }}
+  DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+  DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
   VERSION: ${{ github.event.inputs.version }}
 
 jobs:
@@ -26,5 +28,6 @@ jobs:
           docker: "true"
           docker-ghcr: "false"
 
+      - run: echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
       - run: ./gradlew dockerPublish
       - run: VERSION=latest./gradlew dockerPublish
