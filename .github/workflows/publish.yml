@@ -27,3 +27,4 @@ jobs:
           docker-ghcr: "false"
 
       - run: ./gradlew dockerPublish
+      - run: VERSION=latest./gradlew dockerPublish
