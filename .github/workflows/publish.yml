@@ -2,14 +2,18 @@ name: Publish Blub Blub image
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (v3.215.0-tea-ching)'
+        required: true
 
 permissions:
   contents: read
   packages: write
 
 env:
-  DOCKER_IMAGE: ghcr.io/blubblub/tolgee-platform
-  VERSION: v3.215.0-tea-ching
+  DOCKER_IMAGE: ${{ secrets.DOCKER_IMAGE }}
+  VERSION: ${{ github.event.inputs.version }}
 
 jobs:
   publish:
@@ -20,6 +24,6 @@ jobs:
       - uses: ./.github/actions/setup-env
         with:
           docker: "true"
-          docker-ghcr: "true"
+          docker-ghcr: "false"
 
       - run: ./gradlew dockerPublish
