@@ -33,6 +33,16 @@ class OAuth2ConsentConformanceTest : AbstractOAuth2ConformanceTest() {
   }
 
   @Test
+  fun `the consent screen names no destination site for the clients Tolgee ships`() {
+    listOf(CLIENT_ID to REDIRECT, OTHER_CLIENT_ID to OTHER_REDIRECT).forEach { (clientId, redirect) ->
+      consentInfo(driver.startPendingConsent(jwt(), clientId, redirect).state)
+        .get("redirectHost")
+        .isNull.assert
+        .isTrue()
+    }
+  }
+
+  @Test
   fun `denying consent redirects to the client with access_denied and leaves nothing to approve later`() {
     val pending = driver.startPendingConsent(jwt(), CLIENT_ID, REDIRECT)
     val redirect = driver.consentRedirect(pending, approvedScopes = emptyList())
@@ -59,6 +69,19 @@ class OAuth2ConsentConformanceTest : AbstractOAuth2ConformanceTest() {
       .andReturn()
       .response.status.assert
       .isEqualTo(404)
+  }
+
+  @Test
+  fun `consent approving only organization scopes for a single project grants nothing and is refused`() {
+    val scopes = listOf("organization-glossaries.manage", "organization-projects.create")
+    val pending = driver.startPendingConsent(jwt(), CLIENT_ID, REDIRECT, scope = scopes.joinToString(" "))
+    driver
+      .consentRedirect(
+        pending,
+        approvedScopes = scopes,
+        projectId = testData.project.id,
+      ).assert
+      .contains("error=invalid_scope")
   }
 
   @Test
