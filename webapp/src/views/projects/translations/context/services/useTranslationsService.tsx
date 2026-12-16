@@ -20,7 +20,6 @@ import {
 } from '../types';
 import { PrefilterType } from '../../prefilters/usePrefilter';
 import { useConfig } from 'tg.globalContext/helpers';
-import { useQaChecksEnabled } from 'tg.ee';
 import { useTranslationFiltersService } from './useTranslationFilterService';
 import {
   buildSearchRequestParams,
@@ -51,6 +50,7 @@ type Props = {
   baseLang: string | undefined;
   prefilter?: PrefilterType;
   allLanguageTags?: string[];
+  qaChecksEnabled: boolean;
 };
 
 const addBaseIfMissing = (languages: string[] | undefined, base: string) => {
@@ -80,7 +80,7 @@ const flattenKeys = (
 
 export const useTranslationsService = (props: Props) => {
   const config = useConfig();
-  const qaChecksEnabled = useQaChecksEnabled();
+  const { qaChecksEnabled } = props;
 
   const [order, setOrder] = useUrlSearchState('order', {
     defaultVal: 'keyName',
@@ -328,7 +328,6 @@ export const useTranslationsService = (props: Props) => {
       messaging.error(
         <T
           keyName="translations_languages_limit_reached_plural"
-          defaultValue="{max, plural, one {Cannot select more than # language} other {Cannot select more than # languages}}"
           params={{ max: limit }}
         />
       );

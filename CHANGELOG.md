@@ -1,3 +1,38 @@
+# [3.261.0](https://github.com/tolgee/tolgee-platform/compare/v3.260.4...v3.261.0) (2026-12-15)
+
+
+### Features
+
+* allow email plus-aliases at sign-up for configured domains ([#4205](https://github.com/tolgee/tolgee-platform/issues/4205)) ([a129794](https://github.com/tolgee/tolgee-platform/commit/a129794c8728f35d71911bc72802ccaebce73559))
+
+## [3.260.4](https://github.com/tolgee/tolgee-platform/compare/v3.260.3...v3.260.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* import .properties values as written ([#4201](https://github.com/tolgee/tolgee-platform/issues/4201)) ([444a4ca](https://github.com/tolgee/tolgee-platform/commit/444a4ca87d206b134c192d6e33194a0d7ec0f496))
+
+## [3.260.3](https://github.com/tolgee/tolgee-platform/compare/v3.260.2...v3.260.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* export plain named arguments as %(name)s in Python percent format ([#4192](https://github.com/tolgee/tolgee-platform/issues/4192)) ([4f328c3](https://github.com/tolgee/tolgee-platform/commit/4f328c35fb28c0705c867e169c04c53a290e616c)), closes [#3860](https://github.com/tolgee/tolgee-platform/issues/3860)
+
+## [3.260.2](https://github.com/tolgee/tolgee-platform/compare/v3.260.1...v3.260.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* format dates by the browser's regional variant of the UI language ([#4190](https://github.com/tolgee/tolgee-platform/issues/4190)) ([810d984](https://github.com/tolgee/tolgee-platform/commit/810d984bc049cfe96fd11c2a5f4ed5ef75413a49)), closes [#3501](https://github.com/tolgee/tolgee-platform/issues/3501)
+
+## [3.260.1](https://github.com/tolgee/tolgee-platform/compare/v3.260.0...v3.260.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* translation cell jumps on first hover ([#4196](https://github.com/tolgee/tolgee-platform/issues/4196)) ([9968943](https://github.com/tolgee/tolgee-platform/commit/99689436e0179de4ea0446a4ce56611c730bb04d))
+
 # [3.260.0](https://github.com/tolgee/tolgee-platform/compare/v3.259.0...v3.260.0) (2026-12-13)
 
 
